@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ACE Music v1 Flash Prompt Generator — Caption + Lyrics Builder</title>
+<meta name="description" content="Free ACE Music v1 Flash prompt generator: build the English caption (genre, BPM, key, vocals, instruments) and section-tagged lyrics, with a live 4,096-character counter and chorus-repeat check. No sign-up, runs in your browser.">
+<link rel="canonical" href="https://deejay2589.github.io/ace-music-v1-flash-prompt-generator/">
+<meta property="og:title" content="ACE Music v1 Flash Prompt Generator — Caption + Lyrics Builder">
+<meta property="og:description" content="Build a valid ACE Music v1 Flash prompt: English caption + [Verse]/[Chorus] lyrics, live 4,096-character count, chorus-repeat check.">
+<meta property="og:type" content="website">
+<style>
+body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:760px;margin:0 auto;padding:24px 16px 48px;line-height:1.55;color:#1a1a1a;background:#fafafa}
+h1{font-size:1.7rem;line-height:1.25}h2{margin-top:2em;font-size:1.2rem}
+.card{background:#fff;border:1px solid #e3e3e3;border-radius:12px;padding:20px;margin:20px 0}
+label{display:block;font-weight:600;margin:14px 0 4px}
+select,input,textarea{width:100%;padding:10px;font-size:1rem;border:1px solid #bbb;border-radius:8px;box-sizing:border-box;font-family:inherit}
+textarea{min-height:110px}textarea.lyrics{min-height:300px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.95rem}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:560px){.row{grid-template-columns:1fr}}
+button{padding:10px 16px;font-size:1rem;border:1px solid #888;border-radius:8px;background:#1a1a1a;color:#fff;cursor:pointer;margin:8px 8px 0 0}
+button.secondary{background:#fff;color:#1a1a1a}
+.meter{height:10px;background:#e8e8e8;border-radius:5px;overflow:hidden;margin:8px 0}
+.meter>div{height:100%;background:#2e9e5b;width:0%}
+.meter>div.over{background:#d23b3b}
+.warn{background:#fff7e0;border:1px solid #e8c95a;border-radius:8px;padding:12px 16px}
+.ok{background:#e9f7ee;border:1px solid #8fd0a5;border-radius:8px;padding:12px 16px}
+small{color:#555}details{margin:10px 0}summary{font-weight:600;cursor:pointer}
+footer{margin-top:3em;color:#555;font-size:.9rem}
+.presets button{margin-top:0}
+</style>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
+{"@type":"Question","name":"How do ACE Music v1 Flash prompts work?","acceptedAnswer":{"@type":"Answer","text":"A prompt has two parts: a caption describing the sound (genre, voice, instruments, mood, tempo, production — English is recommended) and optional lyrics in the language you want sung, divided by section tags like [Verse 1], [Chorus], [Bridge] and [Outro]. Caption and lyrics together must fit within 4,096 characters. Leave the lyrics empty for an instrumental."}},
+{"@type":"Question","name":"Why do I have to repeat the chorus in ACE Music v1 Flash lyrics?","acceptedAnswer":{"@type":"Answer","text":"The model sings the text you provide and will not repeat a chorus you wrote only once. Write out the full chorus every time it returns. Backing vocals go in parentheses, e.g. (oh yeah), and a section tag with no lines under it, like [Guitar Solo], becomes an instrumental passage. A short arrangement note can follow a dash: [Chorus - Full Band, Stacked Harmonies]."}},
+{"@type":"Question","name":"How long can an ACE Music v1 Flash song be?","acceptedAnswer":{"@type":"Answer","text":"Up to 600 seconds (10 minutes) of 48 kHz stereo, sung in 30 languages. For a song of roughly three minutes, the developers recommend two verses, a pre-chorus, two or three choruses and a bridge. The open-weight model, released December 11, 2026, runs locally in ComfyUI or the standalone app on as little as 8 GB of VRAM."}}
+]}
+</script>
+</head>
+<body>
+<h1>ACE Music v1 Flash Prompt Generator</h1>
+<p><strong>ACE Music v1 Flash</strong> (open weights, released December 11, 2026) turns two pieces of text into a finished song — up to 10 minutes, 48 kHz stereo, vocals in 30 languages, on your own GPU via ComfyUI or the standalone app. The catch: the <strong>caption</strong> (sound description, best in English) plus the <strong>lyrics</strong> (section-tagged, in the language you want sung) must fit in <strong>4,096 characters combined</strong>, and the chorus must be written out in full every time it returns. This builder assembles both parts and checks them live.</p>
+
+<div class="card presets">
+<label>Start from a preset</label>
+<button type="button" class="secondary" data-preset="pop">Bright pop</button>
+<button type="button" class="secondary" data-preset="folk">Acoustic folk</button>
+<button type="button" class="secondary" data-preset="house">House / dance</button>
+<button type="button" class="secondary" data-preset="orchestral">Cinematic instrumental</button>
+</div>
+
+<div class="card">
+<h2 style="margin-top:0">1. Caption — describe the sound (English)</h2>
+<div class="row">
+<div><label for="genre">Genre</label>
+<select id="genre">
+<option>bright contemporary pop</option><option>acoustic folk</option>
+<option>melodic hip-hop</option><option>dance synth-pop / house</option>
+<option>indie rock</option><option>cinematic orchestral</option>
+<option>lo-fi chillhop</option><option>country</option><option>jazz ballad</option>
+<option>metal</option><option>custom…</option>
+</select></div>
+<div><label for="genreCustom">Custom genre (if selected above)</label>
+<input id="genreCustom" type="text" placeholder="e.g. sparse indie pop"></div>
+</div>
+<div class="row">
+<div><label for="bpm">Tempo (BPM)</label><input id="bpm" type="number" min="40" max="220" value="120"></div>
+<div><label for="key">Key</label>
+<select id="key"><option>C major</option><option>D major</option><option selected>G major</option><option>A major</option><option>E major</option><option>F major</option><option>A minor</option><option>E minor</option><option>D minor</option><option>B minor</option><option>F# minor</option></select></div>
+</div>
+<div class="row">
+<div><label for="timesig">Time signature</label>
+<select id="timesig"><option selected>4/4</option><option>3/4</option><option>6/8</option></select></div>
+<div><label for="language">Vocals language</label>
+<select id="language"><option selected>English</option><option>Chinese</option><option>Spanish</option><option>Japanese</option><option>Korean</option><option>German</option><option>French</option><option>Portuguese</option><option>instrumental (no vocals)</option></select></div>
+</div>
+<label for="vocal">Vocal character</label>
+<input id="vocal" type="text" value="A clear, warm female lead with crisp consonants and an immediately memorable melodic chorus; light doubled vocals and airy harmonies on the hook">
+<label for="instruments">Instruments</label>
+<input id="instruments" type="text" value="piano, muted guitar, warm bass, hand claps and a driving drum groove">
+<label for="mood">Mood / energy arc</label>
+<input id="mood" type="text" value="buoyant and optimistic, verses intimate, chorus lifts with full band">
+<label for="production">Production</label>
+<input id="production" type="text" value="polished modern mix, bright top end, punchy low end">
+<label for="caption">Caption output</label>
+<textarea id="caption" readonly></textarea>
+<button type="button" id="copyCaption">Copy caption</button>
+</div>
+
+<div class="card">
+<h2 style="margin-top:0">2. Lyrics — write what gets sung</h2>
+<label for="structure">Song structure</label>
+<select id="structure">
+<option value="standard" selected>Standard ~3 min — Intro, Verse, Pre-Chorus, Chorus ×2–3, Bridge</option>
+<option value="short">Short ~1–2 min — Verse, Chorus, Verse, Chorus</option>
+<option value="instrumental">Instrumental — empty lyrics</option>
+</select>
+<p><small>Rules that matter: one tag per line (<code>[Verse 1]</code>, <code>[Chorus - Full Band, Stacked Harmonies]</code>); backing vocals in parentheses <code>(oh yeah)</code>; a tag with no lines under it (<code>[Guitar Solo]</code>) plays as an instrumental passage; <strong>write the full chorus out every time</strong> — the model will not repeat it for you.</small></p>
+<textarea id="lyrics" class="lyrics" spellcheck="false"></textarea>
+<button type="button" id="copyLyrics">Copy lyrics</button>
+<button type="button" class="secondary" id="repeatChorus">Repeat first chorus into later empty choruses</button>
+</div>
+
+<div class="card">
+<h2 style="margin-top:0">3. Check</h2>
+<div class="meter"><div id="meterFill"></div></div>
+<p id="count"></p>
+<div id="checks"></div>
+<button type="button" id="copyBoth">Copy caption + lyrics</button>
+</div>
+
+<h2>How to use the result</h2>
+<p>Paste the caption into the description/caption field and the lyrics into the lyrics field — in ComfyUI's official <em>ACE Music V1 Flash: Text to Music</em> template (update ComfyUI to a December 11, 2026 build or later), the standalone app, or PocketComfy. Set a duration that matches your text: roughly three minutes fits two verses, a pre-chorus, two or three choruses and a bridge. Then try several seeds with the same prompt before changing the words — seed choice moves the result more than small lyric edits. Don't name reference artists in the caption; describe the sound instead.</p>
+
+<h2>FAQ</h2>
+<details><summary>What is the 4,096-character limit?</summary>
+<p>Caption and lyrics share one budget of 4,096 characters. Long choruses repeated three times eat it fast — that is exactly what the counter above watches. If you are over, trim the caption first (it is the cheapest place to save), then shorten verses.</p></details>
+<details><summary>How do I get an instrumental?</summary>
+<p>Leave the lyrics empty and say so in the caption. The orchestral preset above does both. You can still shape the arrangement with mood and production wording.</p></details>
+<details><summary>Can I use the songs commercially?</summary>
+<p>The weights ship under the ACE Music v1 Flash Community License: free commercial use while your company's annual revenue stays at or under USD 500,000; above that, or for a service whose main purpose is generating music for others, you need a separate licence. Imitating a real singer's voice without consent is forbidden. Check the licence on the model page before relying on this summary.</p></details>
+
+<footer>
+<p>Independent tool, not affiliated with the ACE Music team. Prompt rules checked December 15, 2026 against the official prompting guidance as reported by ComfyUI Wiki and PromptLab. More free tools: <a href="https://deejay2589.github.io/">all tools</a> · <a href="https://deejay2589.github.io/seedream-5-5-prompt-generator/">Seedream 5.5 Prompt Generator</a> · <a href="https://deejay2589.github.io/flux-3-1-video-cost-calculator/">FLUX 3.1 Video Cost Calculator</a></p>
+</footer>
+
+<script>
+var LIMIT=4096;
+var PRESETS={
+ pop:{genre:"bright contemporary pop",bpm:120,key:"G major",timesig:"4/4",language:"English",
+  vocal:"A clear, warm female lead with crisp consonants and an immediately memorable melodic chorus; light doubled vocals and airy harmonies on the hook",
+  instruments:"piano, muted guitar, warm bass, hand claps and a driving drum groove",
+  mood:"buoyant and optimistic, verses intimate, chorus lifts with full band",
+  production:"polished modern mix, bright top end, punchy low end",structure:"standard"},
+ folk:{genre:"acoustic folk",bpm:92,key:"D major",timesig:"4/4",language:"English",
+  vocal:"A weathered male voice, close and conversational, with soft harmony only on the last line of each chorus",
+  instruments:"fingerpicked acoustic guitar, upright bass, harmonica fills, brushed drums",
+  mood:"nostalgic and unhurried, gentle swell into each chorus",
+  production:"warm room recording, natural reverb, no heavy compression",structure:"standard"},
+ house:{genre:"dance synth-pop / house",bpm:125,key:"A minor",timesig:"4/4",language:"English",
+  vocal:"A confident female voice, rhythmic phrasing in the verses, big stacked hook in the chorus",
+  instruments:"four-on-the-floor kick, arpeggiated synths, sidechained pads, claps on the offbeat",
+  mood:"euphoric and propulsive, breakdown before the final chorus",
+  production:"club-ready mix, wide stereo synths, tight punchy low end",structure:"short"},
+ orchestral:{genre:"cinematic orchestral",bpm:76,key:"D minor",timesig:"4/4",language:"instrumental (no vocals)",
+  vocal:"No vocals, purely instrumental",
+  instruments:"full string section, french horns, timpani, solo cello theme",
+  mood:"solemn opening building to a triumphant climax, then a quiet resolve",
+  production:"concert-hall recording, wide dynamics, natural hall reverb",structure:"instrumental"}
+};
+var SKELETONS={
+ standard:"[Intro]\n(piano and muted guitar)\n\n[Verse 1]\nWrite your first verse here,\none line at a time.\n\n[Pre-Chorus]\nBuild the tension here.\n\n[Chorus - Full Band, Stacked Harmonies]\nWrite the full chorus here (oh yeah),\nevery line you want sung.\n\n[Verse 2]\nSecond verse, same melody,\nnew words.\n\n[Pre-Chorus]\nBuild the tension again.\n\n[Chorus - Full Band, Stacked Harmonies]\nWrite the full chorus here (oh yeah),\nevery line you want sung.\n\n[Bridge]\nStrip it back, change the angle.\n\n[Chorus - Full Band, Stacked Harmonies]\nWrite the full chorus here (oh yeah),\nevery line you want sung.\n\n[Outro]\n(last line, fading)",
+ short:"[Verse 1]\nWrite your verse here,\none line at a time.\n\n[Chorus]\nWrite the full chorus here (oh yeah),\nevery line you want sung.\n\n[Verse 2]\nSecond verse, same melody,\nnew words.\n\n[Chorus]\nWrite the full chorus here (oh yeah),\nevery line you want sung.\n\n[Outro]\n(last line, fading)",
+ instrumental:""
+};
+function $(id){return document.getElementById(id);}
+function buildCaption(){
+ var genre=$("genre").value==="custom…" ? ($("genreCustom").value.trim()||"custom genre") : $("genre").value;
+ var lang=$("language").value;
+ var cap=genre.charAt(0).toUpperCase()+genre.slice(1)+", "+$("bpm").value+" BPM, "+$("timesig").value+", "+$("key").value;
+ cap+= lang.indexOf("instrumental")===0 ? ", instrumental." : ", "+lang+"-language vocals.";
+ var parts=[$("vocal").value.trim(),$("instruments").value.trim(),$("mood").value.trim(),$("production").value.trim()].filter(Boolean);
+ if(parts.length)cap+=" "+parts.join("; ")+".";
+ return cap;
+}
+function chorusSections(lyrics){
+ var sections=[],current=null;
+ lyrics.split("\n").forEach(function(line){
+  var m=line.match(/^\s*\[([^\]]+)\]\s*$/);
+  if(m){current={tag:m[1].trim(),lines:[]};sections.push(current);}
+  else if(current&&line.trim())current.lines.push(line.trim());
+ });
+ return sections.filter(function(s){return /^chorus\b/i.test(s.tag);});
+}
+function check(){
+ var caption=buildCaption();
+ $("caption").value=caption;
+ var lyrics=$("lyrics").value;
+ var total=caption.length+lyrics.length;
+ $("count").innerHTML="<strong>"+total.toLocaleString()+" / 4,096</strong> characters (caption "+caption.length.toLocaleString()+" + lyrics "+lyrics.length.toLocaleString()+")";
+ var fill=$("meterFill");
+ fill.style.width=Math.min(100,total/LIMIT*100)+"%";
+ fill.className=total>LIMIT?"over":"";
+ var msgs=[];
+ if(total>LIMIT)msgs.push(["warn","Over the limit by "+(total-LIMIT).toLocaleString()+" characters — the model will not accept this prompt as-is. Trim the caption first, then verses."]);
+ var choruses=chorusSections(lyrics);
+ if(lyrics.trim()&&choruses.length===0)msgs.push(["warn","No [Chorus] section found. If the song should have a hook, tag it — untagged text is sung as one block."]);
+ if(choruses.length===1)msgs.push(["warn","Only one chorus written. The model sings exactly what is written and will not repeat it — paste the chorus again where it should return."]);
+ var empty=choruses.filter(function(c){return c.lines.length===0;});
+ if(empty.length)msgs.push(["warn",empty.length+" chorus section(s) are empty — an empty tag plays as an instrumental passage, not a repeated chorus. Use the repeat button below the lyrics."]);
+ var filled=choruses.filter(function(c){return c.lines.length>0;});
+ if(filled.length>1){
+  var first=filled[0].lines.join("\n");
+  var differing=filled.filter(function(c){return c.lines.join("\n")!==first;});
+  if(differing.length)msgs.push(["warn","Later choruses differ from the first. That is allowed, but if you meant a straight repeat, make them identical so the hook lands the same way."]);
+ }
+ if(!msgs.length)msgs.push(["ok",lyrics.trim()?"Looks valid: within the character limit, chorus written out "+choruses.length+" time(s). Try several seeds before editing the words.":"Instrumental prompt: lyrics empty, caption carries the whole arrangement."]);
+ $("checks").innerHTML=msgs.map(function(m){return '<p class="'+m[0]+'">'+m[1]+"</p>";}).join("");
+}
+function copyText(text,btn){
+ function done(){var old=btn.textContent;btn.textContent="Copied ✓";setTimeout(function(){btn.textContent=old;},1500);}
+ if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(done);}
+ else{var ta=document.createElement("textarea");ta.value=text;document.body.appendChild(ta);ta.select();document.execCommand("copy");document.body.removeChild(ta);done();}
+}
+document.querySelectorAll("[data-preset]").forEach(function(btn){
+ btn.addEventListener("click",function(){
+  var p=PRESETS[btn.getAttribute("data-preset")];
+  $("genre").value=p.genre;$("bpm").value=p.bpm;$("key").value=p.key;$("timesig").value=p.timesig;
+  $("language").value=p.language;$("vocal").value=p.vocal;$("instruments").value=p.instruments;
+  $("mood").value=p.mood;$("production").value=p.production;$("structure").value=p.structure;
+  $("lyrics").value=SKELETONS[p.structure];
+  check();
+ });
+});
+$("structure").addEventListener("change",function(){$("lyrics").value=SKELETONS[$("structure").value];check();});
+["genre","genreCustom","bpm","key","timesig","language","vocal","instruments","mood","production","lyrics"].forEach(function(id){
+ $(id).addEventListener("input",check);$(id).addEventListener("change",check);
+});
+$("copyCaption").addEventListener("click",function(){copyText($("caption").value,this);});
+$("copyLyrics").addEventListener("click",function(){copyText($("lyrics").value,this);});
+$("copyBoth").addEventListener("click",function(){copyText("CAPTION:\n"+$("caption").value+"\n\nLYRICS:\n"+$("lyrics").value,this);});
+$("repeatChorus").addEventListener("click",function(){
+ var lyrics=$("lyrics").value;
+ var choruses=chorusSections(lyrics).filter(function(c){return c.lines.length>0;});
+ if(!choruses.length)return;
+ var body=choruses[0].lines.join("\n");
+ var out=[],lines=lyrics.split("\n"),i=0;
+ while(i<lines.length){
+  var m=lines[i].match(/^\s*\[([^\]]+)\]\s*$/);
+  out.push(lines[i]);
+  if(m&&/^chorus\b/i.test(m[1].trim())){
+   var j=i+1,has=false;
+   while(j<lines.length&&!/^\s*\[[^\]]+\]\s*$/.test(lines[j])){if(lines[j].trim())has=true;j++;}
+   if(!has){out.push(body);i=j;continue;}
+  }
+  i++;
+ }
+ $("lyrics").value=out.join("\n");
+ check();
+});
+$("lyrics").value=SKELETONS.standard;
+check();
+</script>
+</body>
+</html>
